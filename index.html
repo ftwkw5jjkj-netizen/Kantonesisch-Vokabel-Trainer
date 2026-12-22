@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kantonesisch Vokabeltrainer (Deutsch → Kantonesisch)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #273549;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --ok: #22c55e;
+      --bad: #ef4444;
+      --warn: #f59e0b;
+      --border: #334155;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans HK", "PingFang HK", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 16px;
+    }
+    .container { max-width: 920px; margin: 0 auto; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; margin-bottom: 16px;
+    }
+    h1 { font-size: 1.35rem; margin: 0; }
+    .sub { font-size: 0.85rem; color: var(--muted); }
+    .status-pill {
+      font-size: 0.78rem; padding: 5px 10px; border-radius: 999px;
+      background: var(--surface); border: 1px solid var(--border); color: var(--ok);
+    }
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px; margin-bottom: 16px;
+    }
+    .stat {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px;
+    }
+    .stat .label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+    .stat .val { font-size: 1.3rem; font-weight: 700; margin-top: 2px; }
+    .toolbar {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; align-items: center;
+    }
+    button, .btn {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      padding: 9px 14px; border-radius: 10px; font-size: 0.9rem; cursor: pointer;
+      transition: transform .06s ease, background .15s ease;
+    }
+    button:hover { background: #334155; }
+    button:active { transform: translateY(1px); }
+    .btn-primary { background: var(--accent-dark); border-color: var(--accent); font-weight: 600; }
+    .btn-primary:hover { background: #0369a1; }
+    .btn-ok { background: #15803d; border-color: var(--ok); font-weight: 600; }
+    .btn-ok:hover { background: #166534; }
+    .btn-bad { background: #b91c1c; border-color: var(--bad); font-weight: 600; }
+    .btn-bad:hover { background: #991b1b; }
+    .btn-warn { background: #b45309; border-color: var(--warn); }
+
+    /* Card */
+    .card-stage { perspective: 1200px; margin: 16px 0; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 28px 24px; min-height: 290px; display: flex; flex-direction: column;
+      justify-content: space-between; box-shadow: 0 12px 30px rgba(0,0,0,.35);
+      cursor: pointer; position: relative;
+    }
+    .card-top {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.8rem; color: var(--muted);
+    }
+    .badge {
+      background: #0f172a; border: 1px solid var(--border); padding: 3px 9px;
+      border-radius: 999px; font-weight: 600; color: var(--accent);
+    }
+    .card-body { text-align: center; margin: 24px 0; }
+    .de-word { font-size: 2rem; font-weight: 700; }
+    .de-ctx { font-size: 1rem; color: var(--muted); margin-top: 10px; }
+    .zh-word { font-size: 2.6rem; font-weight: 700; letter-spacing: 0.04em; color: #fff; margin-top: 4px; }
+    .jyutping { font-size: 1.25rem; color: var(--accent); margin-top: 4px; font-weight: 600; }
+    .register-note {
+      display: inline-block; margin-top: 8px; font-size: 0.82rem; color: var(--warn);
+      background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35);
+      padding: 3px 10px; border-radius: 999px;
+    }
+    .example-box {
+      margin-top: 18px; padding: 14px; background: var(--bg); border-radius: 12px;
+      border: 1px solid var(--border); text-align: left;
+    }
+    .ex-zh { font-size: 1.15rem; font-weight: 600; }
+    .ex-jy { font-size: 0.92rem; color: var(--accent); margin: 2px 0; }
+    .ex-de { font-size: 0.92rem; color: var(--muted); }
+    .audio-row { margin-top: 14px; display: flex; justify-content: center; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .audio-note { font-size: 0.78rem; color: var(--muted); }
+    .hint { text-align: center; font-size: 0.82rem; color: var(--muted); }
+
+    .actions {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px;
+    }
+    .actions.single { grid-template-columns: 1fr; }
+    .actions button { padding: 14px; font-size: 1rem; }
+
+    .levels-bar {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 18px;
+    }
+    .lvl-box {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px; font-size: 0.82rem;
+    }
+    .lvl-head { display: flex; justify-content: space-between; font-weight: 600; margin-bottom: 6px; }
+    .progress { height: 7px; background: var(--bg); border-radius: 999px; overflow: hidden; }
+    .progress > div { height: 100%; background: var(--ok); }
+
+    .toast {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+      background: #0f172a; border: 1px solid var(--accent); color: var(--text);
+      padding: 10px 16px; border-radius: 999px; font-size: 0.88rem;
+      box-shadow: 0 8px 24px rgba(0,0,0,.5); opacity: 0; pointer-events: none;
+      transition: opacity .2s ease; z-index: 99;
+    }
+    .toast.show { opacity: 1; }
+    .empty {
+      text-align: center; padding: 48px 20px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: var(--radius);
+    }
+    .hidden { display: none !important; }
+    @media (max-width: 640px) {
+      .levels-bar { grid-template-columns: repeat(2, 1fr); }
+      .de-word { font-size: 1.65rem; }
+      .zh-word { font-size: 2.1rem; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>Kantonesisch-Vokabeltrainer</h1>
+      <div class="sub">Deutsch → Kantonesisch (Traditionell HK · Jyutping) · Simuliertes Datum: <strong id="todayLabel">—</strong></div>
+    </div>
+    <div class="status-pill" id="saveStatus">● Gespeichert</div>
+  </header>
+
+  <section class="stats-grid">
+    <div class="stat">
+      <div class="label">Heute fällig</div>
+      <div class="val" id="statDue">0</div>
+    </div>
+    <div class="stat">
+      <div class="label">Neue heute (Ziel: 10)</div>
+      <div class="val" id="statNewToday">0 / 10</div>
+    </div>
+    <div class="stat">
+      <div class="label">Gesamt gelernt</div>
+      <div class="val" id="statLearned">0 / 0</div>
+    </div>
+    <div class="stat">
+      <div class="label">Vokabelpool</div>
+      <div class="val" id="statPool">0</div>
+    </div>
+  </section>
+
+  <div class="toolbar">
+    <button class="btn-warn" id="btnSimDay">+1 Tag simulieren</button>
+    <button class="btn-primary" id="btnImport">JSON Import / Merge</button>
+    <input type="file" id="fileImport" accept=".json,application/json" class="hidden" />
+    <button id="btnExport">Export JSON (inkl. Lernstand)</button>
+    <button id="btnResetDay">Warteschlange neu laden</button>
+  </div>
+
+  <main id="studyArea">
+    <div class="card-stage">
+      <div class="card" id="card">
+        <div class="card-top">
+          <span class="badge" id="cardLevel">A1</span>
+          <span id="cardMeta">Neu</span>
+        </div>
+
+        <div class="card-body" id="cardFront">
+          <div class="de-word" id="deWord">—</div>
+          <div class="de-ctx" id="deCtx"></div>
+        </div>
+
+        <div class="card-body hidden" id="cardBack">
+          <div class="de-ctx" id="backDeSmall"></div>
+          <div class="zh-word" id="zhWord">—</div>
+          <div class="jyutping" id="jyutping">—</div>
+          <div id="registerWrap"></div>
+
+          <div class="example-box">
+            <div class="ex-zh" id="exZh"></div>
+            <div class="ex-jy" id="exJyutping"></div>
+            <div class="ex-de" id="exDe"></div>
+          </div>
+
+          <div class="audio-row">
+            <button type="button" id="btnSpeak">🔊 Anhören (zh-HK)</button>
+            <button type="button" id="btnSpeakEx">🔊 Beispielsatz</button>
+            <span class="audio-note" id="audioNote"></span>
+          </div>
+        </div>
+
+        <div class="hint" id="cardHint">Leertaste oder Klicken zum Umdrehen</div>
+      </div>
+    </div>
+
+    <div class="actions single" id="flipWrap">
+      <button class="btn-primary" id="btnFlip">Antwort zeigen (Leertaste)</button>
+    </div>
+
+    <div class="actions hidden" id="rateWrap">
+      <button class="btn-ok" id="btnRight">✓ Richtig (1 / ←)</button>
+      <button class="btn-bad" id="btnWrong">✗ Falsch – heute nochmal (2 / →)</button>
+    </div>
+  </main>
+
+  <section id="emptyArea" class="empty hidden">
+    <h2>Für heute geschafft! 🎉</h2>
+    <p class="sub">Alle fälligen Wiederholungen und das Tagesziel von 10 neuen Vokabeln sind erledigt.</p>
+    <p class="sub">Klicke oben auf <strong>„+1 Tag simulieren“</strong>, um den nächsten Tag zu testen, oder importiere weitere JSON-Pakete.</p>
+  </section>
+
+  <section class="levels-bar" id="levelsBar"></section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const PRIMARY_KEY = "yue_trainer_v2_primary";
+  const BACKUP_KEY  = "yue_trainer_v2_backup";
+  const DAILY_NEW_GOAL = 10;
+  const INTERVALS = [1, 2, 4, 7, 14, 30, 60, 120];
+
+  // Starter-Set (wird beim ersten Start geladen; über JSON-Import auf 1.200+ erweiterbar)
+  const STARTER_VOCAB = [
+    { id: "yue-a1-001", level: "A1", de: "Hallo", zh: "你好", jyutping: "nei5 hou2", register: "Umgangs- & Schriftsprache", exDe: "Hallo, wie geht es dir?", exZh: "你好，你好嗎？", exJyutping: "nei5 hou2, nei5 hou2 maa3?" },
+    { id: "yue-a1-002", level: "A1", de: "Danke (für Hilfe / Dienstleistung)", zh: "唔該", jyutping: "m4 goi1", register: "Gesprochenes Kantonesisch", exDe: "Danke für den Tee.", exZh: "唔該你杯茶。", exJyutping: "m4 goi1 nei5 bui1 caa4." },
+    { id: "yue-a1-003", level: "A1", de: "Danke (für Geschenke / großes Dankeschön)", zh: "多謝", jyutping: "do1 ze6", register: "Umgangs- & Schriftsprache", exDe: "Vielen Dank für dein Geschenk!", exZh: "多謝你嘅禮物！", exJyutping: "do1 ze6 nei5 ge3 lai5 mat6!" },
+    { id: "yue-a1-004", level: "A1", de: "Guten Morgen", zh: "早晨", jyutping: "zou2 san4", register: "Umgangssprache", exDe: "Guten Morgen! Hast du gut geschlafen?", exZh: "早晨！你瞓得好嗎？", exJyutping: "zou2 san4! nei5 fan3 dak1 hou2 maa3?" },
+    { id: "yue-a1-005", level: "A1", de: "Tschüss / Auf Wiedersehen", zh: "拜拜 / 再見", jyutping: "baai1 baai3 / zoi3 gin3", register: "拜拜 = umgangssprachlich", exDe: "Bis morgen, tschüss!", exZh: "聽日見，拜拜！", exJyutping: "ting1 jat6 gin3, baai1 baai3!" },
+    { id: "yue-a1-006", level: "A1", de: "Entschuldigung / Es tut mir leid", zh: "對唔住", jyutping: "deoi3 m4 zyu6", register: "Gesprochenes Kantonesisch", exDe: "Entschuldigung, ich bin zu spät.", exZh: "對唔住，我遲咗。", exJyutping: "deoi3 m4 zyu6, ngo5 ci4 zo2." },
+    { id: "yue-a1-007", level: "A1", de: "ich", zh: "我", jyutping: "ngo5", register: "Umgangs- & Schriftsprache", exDe: "Ich lerne Kantonesisch.", exZh: "我學緊廣東話。", exJyutping: "ngo5 hok6 gan2 gwong2 dung1 waa2." },
+    { id: "yue-a1-008", level: "A1", de: "du", zh: "你", jyutping: "nei5", register: "Umgangs- & Schriftsprache", exDe: "Bist du aus Deutschland?", exZh: "你係唔係德國人？", exJyutping: "nei5 hai6 m4 hai6 dak1 gwok3 jan4?" },
+    { id: "yue-a1-009", level: "A1", de: "sein", zh: "係", jyutping: "hai6", register: "Gesprochenes Kantonesisch (Schrift: 是)", exDe: "Das ist mein Freund.", exZh: "呢個係我朋友。", exJyutping: "ni1 go3 hai6 ngo5 pang4 jau5." },
+    { id: "yue-a1-010", level: "A1", de: "nicht", zh: "唔", jyutping: "m4", register: "Gesprochenes Kantonesisch (Schrift: 不)", exDe: "Ich verstehe nicht.", exZh: "我唔明。", exJyutping: "ngo5 m4 ming4." },
+    { id: "yue-a1-011", level: "A1", de: "Wasser", zh: "水", jyutping: "seoi2", register: "Umgangs- & Schriftsprache", exDe: "Ich möchte ein Glas Wasser.", exZh: "我想飲一杯水。", exJyutping: "ngo5 soeng2 jam2 jat1 bui1 seoi2." },
+    { id: "yue-a1-012", level: "A1", de: "Tee", zh: "茶", jyutping: "caa4", register: "Umgangs- & Schriftsprache", exDe: "Trinkst du gern Tee?", exZh: "你鍾唔鍾意飲茶？", exJyutping: "nei5 zung1 m4 zung1 ji3 jam2 caa4?" }
+  ];
+
+  // --- Lokale Kalenderdaten (YYYY-MM-DD ohne UTC-Sprung) ---
+  function getLocalDateStr(offsetDays = 0) {
+    const d = new Date();
+    d.setHours(12, 0, 0, 0);
+    d.setDate(d.getDate() + offsetDays);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function addDays(dateStr, days) {
+    const [y, m, d] = dateStr.split("-").map(Number);
+    const dt = new Date(y, m - 1, d, 12, 0, 0, 0);
+    dt.setDate(dt.getDate() + days);
+    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+  }
+
+  // --- Ausfallsichere Speicherung mit Backup-Key ---
+  function defaultState() {
+    return {
+      version: 2,
+      dayOffset: 0,
+      vocab: [...STARTER_VOCAB],
+      progress: {},     // id -> { streak, interval, due, lastReviewed, firstLearned }
+      newCountByDay: {} // YYYY-MM-DD -> Anzahl heute erstmals gelernter Karten
+    };
+  }
+
+  function loadState() {
+    const tryParse = (raw) => {
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.vocab) || typeof parsed.progress !== "object") return null;
+      return parsed;
+    };
+    try {
+      const s = tryParse(localStorage.getItem(PRIMARY_KEY));
+      if (s) return s;
+    } catch (_) {}
+    try {
+      const b = tryParse(localStorage.getItem(BACKUP_KEY));
+      if (b) {
+        localStorage.setItem(PRIMARY_KEY, JSON.stringify(b));
+        showToast("Backup wiederhergestellt ✓");
+        return b;
+      }
+    } catch (_) {}
+    return defaultState();
+  }
+
+  function saveState() {
+    try {
+      const json = JSON.stringify(state);
+      localStorage.setItem(PRIMARY_KEY, json);
+      localStorage.setItem(BACKUP_KEY, json);
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      const ss = String(now.getSeconds()).padStart(2, "0");
+      el("saveStatus").textContent = `● Gespeichert (${hh}:${mm}:${ss})`;
+      el("saveStatus").style.color = "var(--ok)";
+    } catch (e) {
+      el("saveStatus").textContent = "⚠ Speicherfehler!";
+      el("saveStatus").style.color = "var(--bad)";
+    }
+  }
+
+  const el = (id) => document.getElementById(id);
+  let state = loadState();
+  let queue = [];
+  let currentCard = null;
+  let isFlipped = false;
+
+  function today() {
+    return getLocalDateStr(state.dayOffset || 0);
+  }
+
+  function showToast(msg) {
+    const t = el("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.remove("show"), 2600);
+  }
+
+  function buildQueue() {
+    const td = today();
+    const dueCards = [];
+    const newCards = [];
+
+    for (const v of state.vocab) {
+      const p = state.progress[v.id];
+      if (!p) {
+        newCards.push(v);
+      } else if (p.due <= td) {
+        dueCards.push(v);
+      }
+    }
+
+    const learnedToday = state.newCountByDay[td] || 0;
+    const remainingNew = Math.max(0, DAILY_NEW_GOAL - learnedToday);
+    queue = [...dueCards, ...newCards.slice(0, remainingNew)];
+  }
+
+  function renderStats() {
+    const td = today();
+    el("todayLabel").textContent = td + (state.dayOffset ? ` (+${state.dayOffset}d sim.)` : "");
+    el("statDue").textContent = queue.length;
+    const learnedToday = state.newCountByDay[td] || 0;
+    el("statNewToday").textContent = `${learnedToday} / ${DAILY_NEW_GOAL}`;
+    const totalLearned = Object.keys(state.progress).length;
+    el("statLearned").textContent = `${totalLearned} / ${state.vocab.length}`;
+    el("statPool").textContent = state.vocab.length;
+
+    const levels = ["A1", "A2", "B1", "B2"];
+    el("levelsBar").innerHTML = levels.map(lvl => {
+      const total = state.vocab.filter(v => v.level === lvl).length;
+      const done = state.vocab.filter(v => v.level === lvl && state.progress[v.id]).length;
+      const pct = total ? Math.round((done / total) * 100) : 0;
+      return `
+        <div class="lvl-box">
+          <div class="lvl-head"><span>${lvl}</span><span>${done}/${total}</span></div>
+          <div class="progress"><div style="width:${pct}%"></div></div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function showCard() {
+    isFlipped = false;
+    el("cardFront").classList.remove("hidden");
+    el("cardBack").classList.add("hidden");
+    el("flipWrap").classList.remove("hidden");
+    el("rateWrap").classList.add("hidden");
+    el("cardHint").textContent = "Leertaste oder Klicken zum Umdrehen";
+
+    if (queue.length === 0) {
+      currentCard = null;
+      el("studyArea").classList.add("hidden");
+      el("emptyArea").classList.remove("hidden");
+      renderStats();
+      return;
+    }
+
+    el("studyArea").classList.remove("hidden");
+    el("emptyArea").classList.add("hidden");
+    currentCard = queue[0];
+
+    const p = state.progress[currentCard.id];
+    el("cardLevel").textContent = currentCard.level;
+    el("cardMeta").textContent = p ? `Wiederholung · Serie ${p.streak} · Intervall ${p.interval}d` : "Neu (Tagesziel)";
+    el("deWord").textContent = currentCard.de;
+    el("deCtx").textContent = currentCard.exDe ? `Kontext: „${currentCard.exDe}“` : "";
+    el("backDeSmall").textContent = currentCard.de;
+    el("zhWord").textContent = currentCard.zh;
+    el("jyutping").textContent = currentCard.jyutping;
+    el("registerWrap").innerHTML = currentCard.register
+      ? `<span class="register-note">${currentCard.register}</span>` : "";
+    el("exZh").textContent = currentCard.exZh || "";
+    el("exJyutping").textContent = currentCard.exJyutping || "";
+    el("exDe").textContent = currentCard.exDe || "";
+    el("audioNote").textContent = "";
+
+    renderStats();
+  }
+
+  function flipCard() {
+    if (!currentCard || isFlipped) return;
+    isFlipped = true;
+    el("cardFront").classList.add("hidden");
+    el("cardBack").classList.remove("hidden");
+    el("flipWrap").classList.add("hidden");
+    el("rateWrap").classList.remove("hidden");
+    el("cardHint").textContent = "1 / ← = Richtig  ·  2 / → = Falsch";
+  }
+
+  function rateCard(correct) {
+    if (!currentCard || !isFlipped) return;
+    const td = today();
+    const id = currentCard.id;
+    let p = state.progress[id];
+
+    if (correct) {
+      if (!p) {
+        p = { streak: 1, interval: 1, due: addDays(td, 1), lastReviewed: td, firstLearned: td };
+        state.newCountByDay[td] = (state.newCountByDay[td] || 0) + 1;
+      } else {
+        const nextStreak = p.streak + 1;
+        const idx = Math.min(nextStreak - 1, INTERVALS.length - 1);
+        const nextInterval = INTERVALS[idx];
+        p = { ...p, streak: nextStreak, interval: nextInterval, due: addDays(td, nextInterval), lastReviewed: td };
+      }
+      state.progress[id] = p;
+      queue.shift();
+      showToast(`Richtig! Nächste Wiederholung in +${p.interval} Tag(en).`);
+    } else {
+      // Intervall-Reset & heute hinten wieder einreihen
+      state.progress[id] = {
+        streak: 0,
+        interval: 0,
+        due: td,
+        lastReviewed: td,
+        firstLearned: p ? p.firstLearned : td
+      };
+      const card = queue.shift();
+      queue.push(card);
+      showToast("Intervall zurückgesetzt – kommt heute noch einmal.");
+    }
+
+    saveState();
+    showCard();
+  }
+
+  // --- Audio (Web Speech API zh-HK mit Fallback) ---
+  function speak(text) {
+    if (!("speechSynthesis" in window)) {
+      el("audioNote").textContent = "Browser unterstützt keine Sprachausgabe.";
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "zh-HK";
+    u.rate = 0.88;
+    const voices = window.speechSynthesis.getVoices();
+    const hkVoice = voices.find(v => v.lang.toLowerCase().includes("zh-hk") || v.lang.toLowerCase().includes("yue"));
+    if (hkVoice) {
+      u.voice = hkVoice;
+      el("audioNote").textContent = "";
+    } else {
+      el("audioNote").textContent = "Hinweis: Keine zh-HK-Stimme installiert (System-Fallback aktiv).";
+    }
+    window.speechSynthesis.speak(u);
+  }
+
+  // --- JSON Import / Merge (ohne Duplikate nach ID oder de+zh) ---
+  function mergeVocab(items) {
+    const existingIds = new Set(state.vocab.map(v => v.id));
+    const existingPairs = new Set(state.vocab.map(v => `${(v.de || "").trim().toLowerCase()}|${(v.zh || "").trim()}`));
+    let added = 0;
+    for (const item of items) {
+      if (!item || !item.de || !item.zh) continue;
+      const id = item.id || `yue-${(item.level || "A1").toLowerCase()}-${state.vocab.length + added + 1}`;
+      const pair = `${item.de.trim().toLowerCase()}|${item.zh.trim()}`;
+      if (existingIds.has(id) || existingPairs.has(pair)) continue;
+      state.vocab.push({
+        id,
+        level: item.level || "A1",
+        de: item.de,
+        zh: item.zh,
+        jyutping: item.jyutping || "",
+        register: item.register || "",
+        exDe: item.exDe || "",
+        exZh: item.exZh || "",
+        exJyutping: item.exJyutping || ""
+      });
+      existingIds.add(id);
+      existingPairs.add(pair);
+      added++;
+    }
+    return added;
+  }
+
+  // --- Event Listener ---
+  el("card").addEventListener("click", (e) => {
+    if (e.target.closest("button")) return;
+    if (!isFlipped) flipCard();
+  });
+  el("btnFlip").addEventListener("click", flipCard);
+  el("btnRight").addEventListener("click", () => rateCard(true));
+  el("btnWrong").addEventListener("click", () => rateCard(false));
+  el("btnSpeak").addEventListener("click", () => currentCard && speak(currentCard.zh));
+  el("btnSpeakEx").addEventListener("click", () => currentCard && speak(currentCard.exZh || currentCard.zh));
+
+  el("btnSimDay").addEventListener("click", () => {
+    state.dayOffset = (state.dayOffset || 0) + 1;
+    saveState();
+    buildQueue();
+    showCard();
+    showToast(`Datum simuliert: ${today()}`);
+  });
+
+  el("btnResetDay").addEventListener("click", () => {
+    buildQueue();
+    showCard();
+    showToast("Warteschlange aktualisiert.");
+  });
+
+  el("btnImport").addEventListener("click", () => el("fileImport").click());
+  el("fileImport").addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(reader.result);
+        let added = 0;
+        if (Array.isArray(data)) {
+          added = mergeVocab(data);
+        } else if (data && Array.isArray(data.vocab)) {
+          added = mergeVocab(data.vocab);
+          if (data.progress && typeof data.progress === "object") {
+            state.progress = { ...state.progress, ...data.progress };
+          }
+          if (data.newCountByDay && typeof data.newCountByDay === "object") {
+            state.newCountByDay = { ...state.newCountByDay, ...data.newCountByDay };
+          }
+        }
+        saveState();
+        buildQueue();
+        showCard();
+        showToast(`Import erfolgreich: ${added} neue Vokabel(n) hinzugefügt.`);
+      } catch (err) {
+        alert("Ungültige JSON-Datei: " + err.message);
+      }
+      e.target.value = "";
+    };
+    reader.readAsText(file, "utf-8");
+  });
+
+  el("btnExport").addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `kantonesisch-backup-${today()}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+    if (e.code === "Space") {
+      e.preventDefault();
+      if (!isFlipped) flipCard();
+    } else if (e.key === "1" || e.key === "ArrowLeft") {
+      if (isFlipped) rateCard(true);
+    } else if (e.key === "2" || e.key === "ArrowRight") {
+      if (isFlipped) rateCard(false);
+    }
+  });
+
+  // Init
+  saveState();
+  buildQueue();
+  showCard();
+})();
+</script>
+</body>
+</html>
